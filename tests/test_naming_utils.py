@@ -64,6 +64,9 @@ def test_extract_volume_number_disallows_decimal():
         ("13DL.me-Chapter 10.png", 10),
         ("Chapter 2.5", 2.5),
         ("ch 12.75", 12.75),
+        ("Vol 02 Ch 45", 45),
+        ("20th Century Boys Chapter 5.pdf", 5),
+        ("Manga 007.cbz", 7),
     ],
 )
 def test_extract_chapter_number_defaults(name, expected):

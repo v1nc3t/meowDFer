@@ -1,4 +1,5 @@
 import os
+import re
 from .naming_utils import extract_chapter_number, extract_page_number, extract_volume_number
 
 def get_compressed_files(src: str) -> list[str]:
@@ -105,14 +106,14 @@ def get_volumes_file(src: str) -> list[int]:
     if not os.path.isfile(src):
         raise FileNotFoundError(f"Volume intervals file not found: {src}")
 
-    with open(src) as f:
-        raw_data = f.read().replace('\n', '').split(",")
-        intervals = [int(i.strip()) for i in raw_data if i.strip()]
+    with open(src, encoding="utf-8") as f:
+        data = "\n".join(line for line in f.read().splitlines() if not line.lstrip().startswith("#"))
+    intervals = [int(i) for i in re.split(r"[,\n]", data) if i.strip()]
 
     if not intervals:
         raise ValueError("Volume intervals must be a non-empty list")
     
-    if intervals != sorted(intervals):
+    if intervals != sorted(set(intervals)):
         raise ValueError("Volume intervals must be a strictly increasing list")
     
     return intervals

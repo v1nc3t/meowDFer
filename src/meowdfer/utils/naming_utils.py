@@ -2,9 +2,8 @@ import re
 import os
 
 VOLUME_RX = re.compile(r'(?i)(?:^|[-_\s])(?:volume|vol|v)[\s.]*(\d+)(?!\.\d)')
-CHAPTER_PREFIX_RX = re.compile(
-    r'(?i)(?:(?:^|[-_\s])(?:chapter|ch\.?|c)\s*|(?<=^)|(?<=[-\s_]))(\d+(?:\.\d+)?)'
-)
+CHAPTER_PREFIX_RX = re.compile(r'(?i)(?:^|[-_\s])(?:chapter|ch\.?|c)\s*(\d+(?:\.\d+)?)')
+BARE_NUMBER_RX = re.compile(r'(?:^|(?<=[-\s_]))(\d+(?:\.\d+)?)')
 PAGE_RX = re.compile(r'(?<!\.)(\d+)[^\d]*?\.[a-zA-Z0-9]+$')
 
 
@@ -29,7 +28,8 @@ def extract_chapter_number(file_name: str) -> float:
     
     clean_name = re.sub(r'(?i)\b\d+DL\.me[-_]?', '', base_name)
     
-    match = CHAPTER_PREFIX_RX.search(clean_name)
+    # An explicit chapter marker wins over other numbers (volume, digits in the series name).
+    match = CHAPTER_PREFIX_RX.search(clean_name) or BARE_NUMBER_RX.search(clean_name)
     if not match:
         raise ValueError(f"No chapter number found in: {file_name}")
         

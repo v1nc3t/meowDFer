@@ -65,7 +65,8 @@ def merge(src: str, dest: str, vols: str, name: str, to_skip: bool, console: Any
         chapters_in_this_vol = []
         for ch_num in sorted(chapter_map.keys()):
             base_ch = math.floor(ch_num)
-            if start_ch <= base_ch <= end_ch:
+            # Chapter 0 (prologue) belongs to the first volume.
+            if start_ch <= base_ch <= end_ch or (vol_num == 1 and base_ch == 0):
                 chapters_in_this_vol.append(ch_num)
         
         missing_chapters = []

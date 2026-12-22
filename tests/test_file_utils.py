@@ -156,3 +156,22 @@ def test_get_chapter_map_decimal_keys():
 def test_get_chapter_map_duplicate_raises():
     with pytest.raises(ValueError, match="Duplicate chapter"):
         file_utils.get_chapter_map(["Chapter 1 a.pdf", "Chapter 1 b.pdf"])
+
+
+def test_get_volumes_file_newline_separated(tmp_path):
+    p = tmp_path / "vols.txt"
+    p.write_text("7\n12\n19\n")
+    assert file_utils.get_volumes_file(str(p)) == [7, 12, 19]
+
+
+def test_get_volumes_file_ignores_comments(tmp_path):
+    p = tmp_path / "vols.txt"
+    p.write_text("# Title: X, 2003\n# volume 1: 1-7\n7, 12\n")
+    assert file_utils.get_volumes_file(str(p)) == [7, 12]
+
+
+def test_get_volumes_file_rejects_duplicates(tmp_path):
+    p = tmp_path / "vols.txt"
+    p.write_text("5, 5")
+    with pytest.raises(ValueError, match="strictly increasing"):
+        file_utils.get_volumes_file(str(p))
