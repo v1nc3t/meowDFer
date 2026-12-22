@@ -205,3 +205,8 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# meowDFer local data: source archives and volume interval files
+/zips/
+/vol.txt
+/vols.txt
