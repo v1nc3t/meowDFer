@@ -14,7 +14,7 @@ A CLI tool for processing image collections and converting compressed archives i
 - **Pipeline Workflows:** Run complete batch chains seamlessly (`Extract` -> `Convert` -> `Merge`).
 - **Transactional File Safety:** Results are processed in temporary staging zones and moved to the final destination directory only upon success.
 - **Fault-Tolerant Processing (`--skip`):** Automatically logs corrupted archives or broken folders and skips to the next item instead of aborting the entire batch.
-- **Automated Web Scraping:** Scrapes Wikipedia or Fandom tables to generate volume interval mapping files (`vols.txt`) automatically.
+- **Automatic Volume Intervals:** Looks a manga up on the [MangaDex API](https://api.mangadex.org/docs/) and generates its volume interval file (`vols.txt`).
 - **Cross-Platform:** Runs natively on Linux, macOS, and Windows or via an isolated Docker container environment.
 
 ---
@@ -116,7 +116,7 @@ Docker ships all extraction backends inside the image, so you do not need Python
 After either install path, invoke the same CLI:
 
 ```bash
-meowdfer (-e SRC DEST | -c SRC DEST | -m SRC DEST | -cm SRC DEST | -a SRC DEST | -sc URL DEST) [OPTIONS]
+meowdfer (-e SRC DEST | -c SRC DEST | -m SRC DEST | -cm SRC DEST | -a SRC DEST | -i TITLE DEST) [OPTIONS]
 ```
 
 Relative paths are resolved from your current working directory. With the Docker launcher, absolute paths under your home directory also work.
@@ -136,7 +136,7 @@ Relative paths are resolved from your current working directory. With the Docker
 | `-m`, `--merge` | `SRC DEST` | Merge chapter PDFs into volumes (requires `--file`). |
 | `-cm`, `--convert-merge` | `SRC DEST` | Pipeline: Convert image directories and merge them into volumes. |
 | `-a`, `--all` | `SRC DEST` | Full Pipeline: Extract archives -> Convert to PDFs -> Merge into volumes. |
-| `-sc`, `--scrape` | `URL DEST` | Scrape a Wikipedia or Fandom page to generate a volume interval text file. |
+| `-i`, `--intervals` | `TITLE DEST` | Look up a manga title (or MangaDex URL) and write its volume interval file to `DEST`. `-sc`/`--scrape` still work as aliases, but no longer accept Wikipedia or Fandom URLs. |
 
 ### Data & Modifier Flags
 
@@ -146,7 +146,7 @@ Relative paths are resolved from your current working directory. With the Docker
 | `-f`, `--file` | `FILE` | Path to text file containing chapter interval cutoffs for volumes. |
 | `-n`, `--name` | `NAME` | Override base output filename prefix. |
 | `-s`, `--skip` | *None* | Enable fault tolerance: log errors and skip failing files instead of aborting. |
-| `-v`, `--verbose` | *None* | Enable detailed output logging during scraping. |
+| `-v`, `--verbose` | *None* | Add manga details and per-volume chapter ranges to the `--intervals` output. |
 
 ### Command-Specific Flags
 
@@ -157,7 +157,7 @@ Relative paths are resolved from your current working directory. With the Docker
 | `-m`, `--merge` | `-f`, `--file` | `-n`, `--name`; `-s`, `--skip` |
 | `-cm`, `--convert-merge` | `-t`, `--type`; `-f`, `--file` | `-n`, `--name`; `-s`, `--skip` |
 | `-a`, `--all` | `-t`, `--type`; `-f`, `--file` | `-n`, `--name`; `-s`, `--skip` |
-| `-sc`, `--scrape` | none | `-v`, `--verbose` |
+| `-i`, `--intervals` | none | `-v`, `--verbose` |
 
 ---
 
@@ -180,16 +180,20 @@ Expected folder conventions:
 * **Chapters:** `c 1`, `ch 1`, `chapter 1`, `001`
 * **Pages:** `1.jpg`, `13.png`, `21.jpeg`
 
-### 3. Scrape Volume Intervals
-Scrape a Wikipedia or Fandom entry to output a `vols.txt` mapping file:
+### 3. Fetch Volume Intervals
+Look up a manga by title to output a `vols.txt` mapping file:
 ```bash
-meowdfer -sc "https://en.wikipedia.org/wiki/List_of_Manga_Volumes" ./vols.txt -v
+meowdfer -i "Death Note" ./vols.txt
 ```
 
-The generated `vols.txt` output file format:
+The file lists the last chapter of each volume, starting at volume 1:
 ```txt
-1, 7, 12, 19, 25
+7, 16, 25, 34, 43, 52, 61, 70, 79, 88, 97, 108
 ```
+
+- If the wrong manga is matched, pass its MangaDex URL instead of the title.
+- With `-v`, manga details and chapter ranges are added as `#` lines. `--file` ignores them, so the file still works for merging.
+- MangaDex data is submitted by users. Read any warnings printed: they name the volumes to check by hand.
 
 ### 4. Merge Chapter PDFs into Volume PDFs
 Merge chapter PDFs using the interval mapping file:

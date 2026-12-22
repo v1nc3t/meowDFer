@@ -18,7 +18,7 @@ from meowdfer.commands.convert import convert_pdf
 from meowdfer.commands.merge import merge_pdf
 from meowdfer.commands.convert_merge import convert_merge
 from meowdfer.commands.all import extract_convert_merge
-from meowdfer.commands.scrape import scrape_volumes
+from meowdfer.commands.intervals import fetch_intervals
 
 install(show_locals=True)
 
@@ -42,7 +42,7 @@ def initiate():
     action_group.add_argument("-m", "--merge", nargs=2, metavar=("SRC", "DEST"), help="merge PDFs based on a file with volume intervals (requires -f/--file).")
     action_group.add_argument("-a", "--all", nargs=2, metavar=("SRC", "DEST"), help="full pipeline: extract -> convert -> merge.")
     action_group.add_argument("-cm", "--convert-merge", nargs=2, metavar=("SRC", "DEST"), help="half pipeline: convert -> merge.")
-    action_group.add_argument("-sc", "--scrape", nargs=2, metavar=("URL", "DEST"), help="scrape site of given url, finding chapter intervals.")
+    action_group.add_argument("-i", "--intervals", "-sc", "--scrape", nargs=2, metavar=("TITLE", "DEST"), help="look up a manga (title or MangaDex URL) on MangaDex and write its volume intervals to the DEST file.")
 
     # Data flags  
     parser.add_argument("-t", "--type", choices=["chapter", "volume"], help="processing mode: specify whether to convert by chapter or volume.")
@@ -60,10 +60,10 @@ def initiate():
         if val:
             setattr(args, action, [normalize_path(p) for p in val])
 
-    # 2. Handle scrape separately: URL stays raw, DEST gets normalized
-    if args.scrape:
-        raw_url, dest_path = args.scrape
-        args.scrape = [raw_url, normalize_path(dest_path)]
+    # 2. Handle intervals separately: TITLE stays raw, DEST gets normalized
+    if args.intervals:
+        title, dest_path = args.intervals
+        args.intervals = [title, normalize_path(dest_path)]
     
     # 3. Clean and normalize file path
     if args.file:
@@ -150,11 +150,12 @@ def main():
             ok = extract_convert_merge.run(src, dest, args.file, final_name, args.type, to_skip=args.skip, console=console)
         _finish(ok, "All pipeline (Extract -> Convert -> Merge): completed!", "All pipeline (Extract -> Convert -> Merge) failed: destination was not updated.")
     
-    elif args.scrape: 
-        url, dest = args.scrape
-        console.print("[bold green]Scraping: started[/bold green]")
-        ok = scrape_volumes.run(url, dest, verbose=bool(args.verbose), console=console)
-        _finish(ok, "Scraping: completed!", "Scraping failed: destination was not updated.")
+    elif args.intervals:
+        title, dest = args.intervals
+        console.print("[bold green]Intervals: started[/bold green]")
+        with console.status("[bold green]Fetching...", spinner="dots"):
+            ok = fetch_intervals.run(title, dest, verbose=args.verbose, console=console)
+        _finish(ok, "Intervals completed!", "Intervals failed: destination was not updated.")
 
 
 if __name__ == "__main__":
